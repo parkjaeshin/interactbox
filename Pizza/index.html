@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pizzapiece 드래그 앤 드롭</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: Arial, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+        }
+
+        #pizzaPiece {
+            position: absolute;
+            top: 100px;
+            left: 100px;
+            width: 120px;
+            height: 120px;
+            cursor: grab;
+            transition: transform 0.1s ease;
+            z-index: 1000;
+            user-select: none;
+            /* 실제 pizzapiece.png 파일이 있어야 함 */
+            background-image: url('pizzapiece.png');
+            background-size: cover;
+            background-position: center;
+            border-radius: 50%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+            #pizzaPiece:active {
+                cursor: grabbing;
+                transform: scale(1.05);
+            }
+
+            #pizzaPiece.dragging {
+                opacity: 0.8;
+                transform: rotate(5deg) scale(1.1);
+                box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            }
+
+        .info {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            text-align: center;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .position-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 15px;
+            border-radius: 10px;
+            color: #333;
+            font-family: monospace;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="pizzaPiece" draggable="true"></div>
+        <div class="position-display" id="position">X: 100px, Y: 100px</div>
+        <div class="info">
+            🍕 피자 조각을 자유롭게 드래그 해보세요! 마우스를 누르고 움직이세요.
+        </div>
+    </div>
+
+    <script>
+        const pizzaPiece = document.getElementById('pizzaPiece');
+        const positionDisplay = document.getElementById('position');
+
+        let isDragging = false;
+        let currentX = 100;
+        let currentY = 100;
+        let initialX;
+        let initialY;
+        let initialMouseX;
+        let initialMouseY;
+
+        // 드래그 시작
+        pizzaPiece.addEventListener('mousedown', startDragging);
+
+        function startDragging(e) {
+            initialX = currentX;
+            initialY = currentY;
+            initialMouseX = e.clientX;
+            initialMouseY = e.clientY;
+
+            isDragging = true;
+            pizzaPiece.classList.add('dragging');
+            document.addEventListener('mousemove', doDrag);
+            document.addEventListener('mouseup', stopDragging);
+
+            e.preventDefault(); // 기본 드래그 방지
+        }
+
+        function doDrag(e) {
+            if (!isDragging) return;
+
+            const deltaX = e.clientX - initialMouseX;
+            const deltaY = e.clientY - initialMouseY;
+
+            currentX = initialX + deltaX;
+            currentY = initialY + deltaY;
+
+            // 경계 제한 (선택사항)
+            currentX = Math.max(0, Math.min(currentX, window.innerWidth - pizzaPiece.offsetWidth));
+            currentY = Math.max(0, Math.min(currentY, window.innerHeight - pizzaPiece.offsetHeight));
+
+            pizzaPiece.style.left = currentX + 'px';
+            pizzaPiece.style.top = currentY + 'px';
+
+            positionDisplay.textContent = `X: ${Math.round(currentX)}px, Y: ${Math.round(currentY)}px`;
+        }
+
+        function stopDragging() {
+            isDragging = false;
+            pizzaPiece.classList.remove('dragging');
+            document.removeEventListener('mousemove', doDrag);
+            document.removeEventListener('mouseup', stopDragging);
+        }
+
+        // 터치 디바이스 지원 (모바일)
+        pizzaPiece.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            initialX = currentX;
+            initialY = currentY;
+            initialMouseX = touch.clientX;
+            initialMouseY = touch.clientY;
+            isDragging = true;
+            pizzaPiece.classList.add('dragging');
+            document.addEventListener('touchmove', doTouchDrag, { passive: false });
+            document.addEventListener('touchend', stopTouchDragging);
+        });
+
+        function doTouchDrag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const deltaX = touch.clientX - initialMouseX;
+            const deltaY = touch.clientY - initialMouseY;
+
+            currentX = initialX + deltaX;
+            currentY = initialY + deltaY;
+
+            currentX = Math.max(0, Math.min(currentX, window.innerWidth - pizzaPiece.offsetWidth));
+            currentY = Math.max(0, Math.min(currentY, window.innerHeight - pizzaPiece.offsetHeight));
+
+            pizzaPiece.style.left = currentX + 'px';
+            pizzaPiece.style.top = currentY + 'px';
+
+            positionDisplay.textContent = `X: ${Math.round(currentX)}px, Y: ${Math.round(currentY)}px`;
+        }
+
+        function stopTouchDragging() {
+            isDragging = false;
+            pizzaPiece.classList.remove('dragging');
+            document.removeEventListener('touchmove', doTouchDrag);
+            document.removeEventListener('touchend', stopTouchDragging);
+        }
+
+        // 브라우저 창 크기 변경 시 위치 조정
+        window.addEventListener('resize', () => {
+            currentX = Math.max(0, Math.min(currentX, window.innerWidth - pizzaPiece.offsetWidth));
+            currentY = Math.max(0, Math.min(currentY, window.innerHeight - pizzaPiece.offsetHeight));
+            pizzaPiece.style.left = currentX + 'px';
+            pizzaPiece.style.top = currentY + 'px';
+        });
+    </script>
+</body>
+</html>
